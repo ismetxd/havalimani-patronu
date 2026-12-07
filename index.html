@@ -24,6 +24,7 @@ button:disabled{opacity:.4;cursor:not-allowed}button:focus-visible,input:focus-v
 .spd,.zb{display:flex;flex-direction:column;gap:5px}
 .side button{width:38px;height:38px;padding:0;background:var(--glass);color:#fff;font-size:1.05rem}.spd button{font-size:.8rem}
 .spd button[aria-pressed="true"]{background:#c9743f}
+#evc{position:fixed;top:78px;left:50%;transform:translateX(-50%);width:min(92vw,370px);z-index:9;background:var(--bg);color:var(--fg);border-radius:18px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:8px}#evc[hidden]{display:none}#evc p{margin:0;font-size:.88rem;line-height:1.4}#evc .row{flex-wrap:wrap}#evc .row button{flex:1;min-width:120px;font-size:.85rem}
 #sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:900px;z-index:3;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.28);padding-bottom:env(safe-area-inset-bottom,0px)}
 #sheet nav{display:flex;gap:4px;padding:6px 8px}
 #sheet nav button{flex:1;padding:3px 2px;background:transparent;color:var(--fg);border-radius:14px;line-height:1.15;font-size:1rem}
@@ -48,8 +49,9 @@ progress{width:100%;height:8px;accent-color:var(--accent)}
 <body>
 <header id="top">
  <div class="r1"><b id="cn">Kapadokya</b><span class="clk"><span id="tl">Gündüz</span> <b id="tm">08:00</b></span><span class="wxp"><b id="wn">Açık</b> <span id="wl"></span></span></div>
- <div class="r2"><div>Para<b id="m">₺0</b></div><div>Gelir/dk<b id="pm">₺0</b></div><div>Gider/dk<b id="ex">₺0</b></div></div>
+ <div class="r2"><div>Para<b id="m">₺0</b></div><div>Gelir/dk<b id="pm">₺0</b></div><div>Gider/dk<b id="ex">₺0</b></div><div>İtibar<b id="rpv">★ 2.5</b></div></div>
 </header>
+<div id="evc" role="dialog" hidden></div>
 <canvas id="c" aria-label="İzometrik havalimanı"></canvas>
 <div class="side">
  <div class="spd" role="group" aria-label="Oyun hızı"><button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button><button data-s="4" aria-pressed="false">4×</button></div>
@@ -64,6 +66,7 @@ progress{width:100%;height:8px;accent-color:var(--accent)}
    <div class="fee"><label for="feen"><span>Gece tarifesi (20:00 - 06:00)</span><span id="fnv">₺50</span></label><div class="row"><button data-f="feen" data-d="-5" aria-label="5 azalt">−5</button><input type="range" id="feen" min="0" max="600" step="1" value="50"><button data-f="feen" data-d="5" aria-label="5 artır">+5</button></div><p id="fni"></p></div>
    <div class="fee" id="frbox" hidden><label for="freq"><span>Sefer sıklığı</span><span id="frv">Normal</span></label><input type="range" id="freq" min="1" max="5" step="1" value="2" style="width:100%"><p id="fri"></p></div>
    <div class="fee"><label><span>Giderler</span><span id="net"></span></label><p id="gi"></p></div>
+   <div class="fee"><label><span>Banka ve nakit akışı</span></label><p id="fnb"></p><div class="row" style="flex-wrap:wrap"><button id="db1">Kredi: limitin yarısı</button><button id="db2">Kredi: tüm limit</button><button id="db3">Borcun yarısını öde</button><button id="db4">Tümünü öde</button></div></div>
    <div class="fee"><label><span>Hava durumu</span></label><p id="wi"></p></div>
   </div>
   <div class="pane" id="p-st" hidden><p id="stn" style="font-size:.8rem;margin:0 0 8px"></p><div class="ups" id="stl"></div></div>
@@ -87,6 +90,7 @@ var XL=-3200,XR=4700;
 var Q=1,FRI=33,HID=true,GS={};
 var RT=0,wdt=.016,FM=11,wf={rain:0,storm:0,snow:0,fog:0,sand:0},puffs=[],rainA=null,rainB=null;
 function rd(){var v=null;try{v=localStorage.getItem(KEY)}catch(e){}if(!v){try{if(window.name.indexOf('hp:')==0)v=window.name.slice(3)}catch(e){}}return v}
+var TS0=0;try{TS0=(JSON.parse(rd())||{}).ts||0}catch(e){}
 function wr(v){var ok=false;try{localStorage.setItem(KEY,v);ok=localStorage.getItem(KEY)===v}catch(e){}try{window.name='hp:'+v}catch(e){}lastSave=Date.now();return ok}
 var cv=$('c'),g=cv.getContext('2d');
 function $(i){return document.getElementById(i)}
@@ -95,13 +99,13 @@ var W=1500,H=880,RY=620,RY2=740,TY=500,SY=388,CW=800,CH=800,OC=[90,720];
 var CITY=[
  {id:'kap',n:'Kapadokya',flag:'🇹🇷',d:'Peri bacaları ve balonlar arasında küçük bütçeli başlangıç.',price:0,m:1,cm:1,cmo:1,wx:[.8,.86,.92,.97],
   base:'#cdbb9b',apron:'#bfb8ab',grass:'#b7a271',speck:'#9c8a5c',wall:['#ecdcbc','#cfb78f','#b29a74'],roof:['#c4704a','#a4573a','#b86442'],glass:'#4a4f55',sky:[[134,184,218],[240,222,196]],tower:['#e6d3ae','#c9ae84','#ac936c']},
- {id:'ist',n:'İstanbul',flag:'🇹🇷',d:'Boğaz kıyısında kubbeli terminal, minareler ve asma köprü.',price:300000,m:2,cm:4,cmo:2.4,wx:[.76,.9,.95,.98],
+ {id:'ist',n:'İstanbul',flag:'🇹🇷',d:'Boğaz kıyısında kubbeli terminal, minareler ve asma köprü.',price:600000,m:2,cm:4.5,cmo:2.4,wx:[.76,.9,.95,.98],
   base:'#aeb9b4',apron:'#b6c0c1',grass:'#7f9a72',speck:'#678259',wall:['#f1ede3','#d3ccbd','#b5ae9f'],roof:['#7f98a3','#617a86','#50666f'],glass:'#31566a',sky:[[132,172,204],[214,222,222]],tower:['#f1ede3','#d3ccbd','#b5ae9f']},
- {id:'par',n:'Paris',flag:'🇫🇷',d:'Krem taş cepheler, arduvaz mansart çatılar ve Eyfel Kulesi.',price:2000000,m:4,cm:12,cmo:5.5,wx:[.74,.9,.96,.98],
+ {id:'par',n:'Paris',flag:'🇫🇷',d:'Krem taş cepheler, arduvaz mansart çatılar ve Eyfel Kulesi.',price:5000000,m:4,cm:14,cmo:5.5,wx:[.74,.9,.96,.98],
   base:'#b4b3ac',apron:'#bcbdb9',grass:'#8aa174',speck:'#71895d',wall:['#efe4c9','#d8c9a8','#bcad8e'],roof:['#69737f','#535d69','#444d58'],glass:'#46525e',sky:[[158,178,200],[226,220,214]],tower:['#efe4c9','#d8c9a8','#bcad8e']},
- {id:'tok',n:'Tokyo',flag:'🇯🇵',d:'Sakura ağaçları, pagoda, torii ve Fuji Dağı manzarası.',price:12000000,m:7,cm:35,cmo:12,wx:[.76,.88,.93,.97],
+ {id:'tok',n:'Tokyo',flag:'🇯🇵',d:'Sakura ağaçları, pagoda, torii ve Fuji Dağı manzarası.',price:28000000,m:7,cm:38,cmo:12,wx:[.76,.88,.93,.97],
   base:'#aab3b8',apron:'#b3bdc3',grass:'#8ba583',speck:'#e8b9c6',wall:['#f7f8f8','#d5dce0','#bac4ca'],roof:['#475f78','#364b61','#2c3e50'],glass:'#2d5878',sky:[[150,190,228],[246,222,228]],tower:['#f7f8f8','#d5dce0','#bac4ca']},
- {id:'dub',n:'Dubai',flag:'🇦🇪',d:'Altın dalga çatılar, palmiyeler, gökdelenler ve çöl.',price:80000000,m:12,cm:100,cmo:26,wx:[.9,.91,.93,.935],
+ {id:'dub',n:'Dubai',flag:'🇦🇪',d:'Altın dalga çatılar, palmiyeler, gökdelenler ve çöl.',price:130000000,m:12,cm:62,cmo:26,wx:[.9,.91,.93,.935],
   base:'#dcc597',apron:'#c9c0ae',grass:'#e2c389',speck:'#c9a76b',wall:['#faf3e2','#e2d3b2','#c8b794'],roof:['#d9ae52','#b78f3c','#9c7932'],glass:'#2f6f78',sky:[[112,176,222],[248,224,180]],tower:['#f0dca8','#d3b97c','#b89d62']},
  {id:'lon',type:'rail',n:'Londra Garı',flag:'🇬🇧',d:'Demiryolu işletmesi: peronlar, trenler ve biletler. Big Ben, London Eye ve Tower Bridge manzarası.',price:800000,m:3,cm:8,cmo:3,wx:[.68,.9,.95,.97],
   base:'#b3b0a6',apron:'#bdbab0',grass:'#7f9a6a',speck:'#698456',wall:['#d9b9a0','#b0664c','#8f503c'],roof:['#7b848e','#5f6872','#4d5660'],glass:'#3f5260',sky:[[146,168,188],[210,213,212]],tower:['#d9b9a0','#b0664c','#8f503c']}
@@ -151,13 +155,13 @@ function qCap(){return 120+110*lv.hall}
 function airports(){return Object.keys(own).filter(function(k){return k!='lon'&&own[k].lv}).length}
 function rush(){return (clk>=7&&clk<10)||(clk>=17&&clk<20)?1.9:isN()?.45:1}
 function acc2(){return Math.max(0,Math.min(1,1-((curFee()/fairNow())-.55)/.9))}
-function demand(){return 1.8*(1+.22*sum())*(1+.12*lv.ads)*(1+.1*lv.bus)*(1+.06*airports())*rush()*acc2()*wv('tr')*(1+.07*sl('p'))}
+function demand(){return 1.8*(1+.22*sum())*(1+.12*lv.ads)*(1+.1*lv.bus)*(1+.06*airports())*rush()*acc2()*wv('tr')*(1+.07*sl('p'))*repM()*evM}
 function headway(){return 14/(.5+freq*.5)/(1+.2*lv.sig)/wv('ops')}
 function tripCost(){return seats()*fair()*.06*(1-.13*lv.track)*wv('cost')}
 function railReset(){rt_=[];frt=null;frT=12;rsp=1;hallQ=0}
 function railStep(dt){
   var d=demand()*dt;hallQ+=d;
-  var over=hallQ-qCap();if(over>0){hallQ=qCap();lost+=over;lostF+=over}
+  var over=hallQ-qCap();if(over>0){hallQ=qCap();lost+=over;lostF+=over;rpAdd(-Math.min(1,over*.05))}
   var refused=1.8*(1+.22*sum())*(1-acc2())*rush()*dt*.25;lost+=refused;
   rsp-=dt;
   if(rsp<=0){var free=[];for(var i=0;i<nPl();i++)if(!rt_[i])free.push(i);
@@ -166,9 +170,9 @@ function railStep(dt){
   rt_.forEach(function(t,i){if(!t)return;
     if(t.s=='in'){var dist=t.x-362;t.x-=Math.min(dist,spd*Math.max(.18,Math.min(1,dist/420))*dt);if(t.x-362<1){t.x=362;t.s='stop';t.t=6*wv('park')}}
     else if(t.s=='stop'){var room=seats()-t.load,b=Math.min(room,hallQ,seats()*dt/4);t.load+=b;hallQ-=b;t.t-=dt;
-      if(t.t<=0){t.s='out';t.v=20;var n=Math.round(t.load),v=n*curFee()+n*fair()*.07*lv.shop*(1+.12*sl('c')),c=tripCost();trains++;pax+=n;money-=c;earn(v,420,trY(i));log.push({t:T,v:-c})}}
+      if(t.t<=0){t.s='out';t.v=20;var n=Math.round(t.load),v=n*curFee()+n*fair()*.07*lv.shop*(1+.12*sl('c')),c=tripCost();trains++;pax+=n;rpAdd(.2);money-=c;earn(v,420,trY(i));log.push({t:T,v:-c})}}
     else{t.v=Math.min(spd*1.3,t.v+120*dt);t.x+=t.v*dt;if(t.x>2400)rt_[i]=null}});
-  if(lv.freight){if(frt){frt.x-=(120+30*lv.loco)*wv('ops')*dt;if(!frt.paid&&frt.x<760){frt.paid=1;earn(fair()*18*lv.freight*(isN()?1.7:1),760,775)}if(frt.x<-1000)frt=null}
+  if(lv.freight){if(frt){frt.x-=(120+30*lv.loco)*wv('ops')*dt;if(!frt.paid&&frt.x<760){frt.paid=1;earn(fair()*18*lv.freight*(isN()?1.7:1),760,775,'frt')}if(frt.x<-1000)frt=null}
     else{frT-=dt;if(frT<=0){frt={x:1900,paid:0};frT=(30-3.5*lv.freight)*(isN()?.65:1)}}}
   popT+=dt;if(popT>6){popT=0;if(lostF>5)fl(520,300,'Salon dolu!','#a8321f');lostF=0}
 }
@@ -195,7 +199,7 @@ function railHud(){
   var perMin=60/headway();
   $('frv').textContent=['','Seyrek','Normal','Sık','Çok sık','Aralıksız'][freq];
   $('fri').textContent='Dakikada yaklaşık '+perMin.toFixed(1)+' sefer × '+seats()+' koltuk = '+Math.round(perMin*seats())+' koltuk. Yolcu talebi dakikada '+Math.round(demand()*60)+'. Sefer başı maliyet '+fmt(tripCost())+'. Boş tren zarar eder, az sefer salonu doldurur.';
-  $('gi').textContent='Bakım ve maaş dakikada '+fmt(upkeep().total)+'. Sefer maliyeti gelirden ayrıca düşülür.'+(passive()?' Diğer işletmelerden +'+fmt(passive())+'.':'')+' Sahip olduğun her havalimanı yolcu talebini %6 artırır.';
+  $('gi').textContent+=' Sefer maliyeti ('+fmt(tripCost())+') gelirden ayrıca düşülür.'+' Sahip olduğun her havalimanı yolcu talebini %6 artırır.';
 }
 function setLabels(){var r=isRail();
   document.querySelector('label[for=fee] span').textContent=r?'Bilet fiyatı':'İniş ücreti';
@@ -281,7 +285,7 @@ function londonMarks(add){var c=C();function at(x,y,f){add(x+y,f)}
 var CM=[1,2.5,5,10,17],CS=[.8,.92,1.04,1.15,1.27],CC=['#f2c14e','#e5736a','#6aa9d8','#6dbf9a','#a78bd0'];
 var WX={clear:{n:'Açık',i:'☀️',ops:1,tr:1,cost:1,park:1},rain:{n:'Yağmur',i:'🌧️',ops:.82,tr:.9,cost:1.1,park:1.2,m:'snow'},fog:{n:'Sis',i:'🌫️',ops:.6,tr:.75,cost:1,park:1.1,m:'ils'},snow:{n:'Kar',i:'❄️',ops:.62,tr:.7,cost:1.5,park:1.7,m:'snow'},storm:{n:'Fırtına',i:'⛈️',ops:.55,tr:.5,cost:1.35,park:1.5,m:'ils'}};
 var wx='clear',nx='clear',wxT=150,flash=0;
-var stf={},stb=null,feeN=Math.round(50*FM),earned=0,cargoN=0,badN=0,gd={};
+var debt=0,xlog=[],stf={},stb=null,rp=50,evM=1,evMt=0,evOn=null,evT=150,evRt=0,feeN=Math.round(50*FM),earned=0,cargoN=0,badN=0,gd={};
 function pickWx(prev){var r=Math.random(),w=C().wx,k=r<w[0]?'clear':r<w[1]?'rain':r<w[2]?'fog':r<w[3]?'snow':'storm';return k==prev&&k!='clear'?'clear':k}
 function wxName(k){return k=='storm'&&C().id=='dub'?'Kum fırtınası':WX[k].n}
 function wv(f){var w=WX[wx],key=isRail()?(w.m=='ils'?'sig':'heat'):w.m,m=Math.min(.92,(w.m?(lv[key]||0)/3*.8:0)+.09*sl('w'));return 1+(w[f]-1)*(1-m)}
@@ -290,8 +294,19 @@ function curFee(){return isN()?feeN:fee}
 function fairNow(){return fair()*(isN()?1.35:1)}
 function cargoMul(){return 1.6+.25*lv.cargo+.06*sl('c')}
 function invested(){var s=0;UP.forEach(function(u){for(var i=0;i<(lv[u.k]||0);i++)s+=u.b*Math.pow(u.f,i)});return s}
-function upkeep(){var base=40+invested()*UKR,sol=1-.1*(lv.solar||lv.depot||0);base*=C().m*(1-.05*sl('t'));var sf=staffCost();return {base:base,solar:base*(1-sol),weather:base*sol*(wv('cost')-1),staff:sf,total:base*sol*wv('cost')+sf}}
-function hotelInc(){return (1+.12*sl('c'))*(lv.hotel?(C().m*FM*180*Math.pow(lv.hotel,1.8))*(isN()?1.6:1)*(wx=='clear'?1:1.4):0)}
+var MCA={rwy:.65,twr:.15,trm:.35,fuel:.22,cafe:.11,rw2:1.6,ads:.06,ils:.2,snow:.18,park:.12,cargo:.28,hotel:.45,hgr:.4,solar:0};
+var MCR={plat:11,loco:14,car:5,track:5,sig:8,heat:6,hall:5.5,shop:4,ads:1.6,bus:10,freight:8,depot:0};
+function xb(){return Math.sqrt(fair()*C().m*FM*40)}
+function upkeep(){var F=fair(),r=isRail(),T_=r?MCR:MCA,m=0,sz=.35+1.2*Math.min(1,sum()/(r?45:60));for(var k in T_)m+=T_[k]*(lv[k]||0);m*=sz;
+ var en=r?F*1.2*((lv.loco||0)+(lv.track||0)+(lv.sig||0))*(isN()?1.25:1):F*.12*(lv.trm+lv.rwy*1.5+lv.hotel*1.2+lv.cargo*.6+lv.twr*.3+lv.rw2*3)*(isN()?1.7:.85)*sz;
+ var ov=F*(r?5:.35),sol=1-.1*(lv.solar||lv.depot||0),tk=1-.05*sl('t'),raw=ov+F*m+en,base=raw*tk*sol,wc=wv('cost'),sf=staffCost();
+ return {base:raw,solar:raw*tk*(1-sol),weather:base*(wc-1),staff:sf,ov:ov*tk*sol,mt:F*m*tk*sol,en:en*tk*sol,total:base*wc+sf}}
+function opx(){while(xlog.length&&xlog[0].t<T-60)xlog.shift();var s=0;xlog.forEach(function(l){s+=l.v});return T<60?s*60/Math.max(10,T):s}
+function incNow(){var s=0;log.forEach(function(l){s+=l.v});return T<60?s*60/Math.max(10,T):s}
+function creditLim(){var n=Math.max(0,incNow()-upkeep().total-opx());return Math.max(fair()*40,n*25)*(.6+.4*rp/100)}
+function intRate(){return .004+.01*Math.min(1.5,debt/Math.max(1,creditLim()))}
+function intCost(){return debt>0?debt*intRate():0}
+function hotelInc(){return (1+.12*sl('c'))*(lv.hotel?(xb()*3*Math.pow(lv.hotel,1.8))*(isN()?1.6:1)*(wx=='clear'?1:1.4):0)}
 var UKR=.028,INF=1.07;
 var GOALS=[
  ['İlk uçuşlar','10 uçak indir',function(){return landed},10,200],
@@ -323,6 +338,7 @@ var money=100,lv={},fee=Math.round(30*FM),landed=0,rej=0;
 var clk=8;
 try{var sv=JSON.parse(rd());if(sv){money=sv.money;lv=sv.lv;fee=sv.fee;landed=sv.landed;rej=sv.rej;if(sv.clk!=null)clk=sv.clk;if(sv.feeN!=null){feeN=sv.feeN;earned=sv.earned;cargoN=sv.cargoN;badN=sv.badN;gd=sv.gd;wx=sv.wx;nx=sv.nx;wxT=sv.wxT}}}catch(e){}
 UP.forEach(function(u){if(lv[u.k]==null)lv[u.k]=0});
+try{var sd=JSON.parse(rd());debt=sd&&sd.debt>0?sd.debt:0}catch(e){}
 var hadSpent=false;try{var s2=JSON.parse(rd());if(s2&&s2.spent!=null){spent=s2.spent;hadSpent=true}}catch(e){}
 var planes=[],waiting=[],stands=[],lk=[null,null],spT=2,floats=[],log=[],T=0,last=0,saveT=0,DAY=150,nk=0,dk=0;
 function sum(){var s=0;for(var k in lv)s+=lv[k];return s}
@@ -337,7 +353,7 @@ function nSt(){return 3+lv.trm}
 function stX(i){return 330+i*118}
 function depPath(r){var y=r?RY2:RY;return [{x:entX(),y:y,v:50},{x:rwR(),y:y,v:210,ev:'clear'},{x:2300,y:y,v:280,ev:'gone'}]}
 function fl(x,y,t,c){floats.push({x:x,y:y,t:0,s:t,c:c})}
-function earn(v,x,y){v*=1+.05*sl('m');money+=v;earned+=v;log.push({t:T,v:v});fl(x,y,'+₺'+Math.round(v),'#1d6b2e')}
+function earn(v,x,y,c){v*=1+.05*sl('m');money+=v;earned+=v;log.push({t:T,v:v,c:c||'land'});fl(x,y,'+₺'+Math.round(v),'#1d6b2e')}
 function fmt(n){return '₺'+Math.round(n).toLocaleString('tr-TR')}
 function acc(){return Math.max(0,Math.min(1,1-((fee/fair())-.55)/.9))}
 function pickCls(){var a=Math.min(4,lv.rwy)+1;return Math.floor(Math.pow(Math.random(),1.5)*a)}
@@ -357,19 +373,19 @@ function eff(k,l){if(isRail())return reff(k,l);var CN=['Hafif uçak','Turboprop'
  if(k=='rwy')return 'En büyük uçak: '+CN[l]+' (×'+CM[l]+' ücret)';
  if(k=='twr')return 'İşlem hızı ×'+(1+.16*l).toFixed(2);
  if(k=='trm')return (3+l)+' park yeri ve körük';
- if(k=='fuel')return 'Kalkış başına +'+fmt(C().m*FM*8*l)+' (hafif uçak)';
- if(k=='cafe')return 'Kalkış başına +'+fmt(C().m*FM*6*l)+' (hafif uçak) · '+l+' tezgah';
+ if(k=='fuel')return 'Kalkış başına +'+fmt(xb()*.12*l)+' (hafif uçak)';
+ if(k=='cafe')return 'Kalkış başına +'+fmt(xb()*.07*l)+' (hafif uçak) · '+l+' tezgah';
  if(k=='ads')return 'Uçak gelme sıklığı ×'+(1+.35*l).toFixed(2);
  if(k=='ils')return 'Sis ve fırtına etkisi %'+Math.round(l/3*80)+' azalır';
  if(k=='snow')return 'Yağmur ve kar etkisi %'+Math.round(l/3*80)+' azalır';
- if(k=='park')return 'Kalkış başına +'+fmt(C().m*FM*10*l)+' (hafif uçak)';
+ if(k=='park')return 'Kalkış başına +'+fmt(xb()*.12*l)+' (hafif uçak)';
  if(k=='cargo')return 'Gece kargo oranı %'+(30+10*l)+' · kargo ücreti ×'+(1.6+.25*l).toFixed(2);
  if(k=='solar')return 'Bakım gideri %'+(10*l)+' azalır';
- if(k=='hotel')return 'Dakikada +'+fmt(l?C().m*FM*180*Math.pow(l,1.8):0)+' (gündüz, açık hava)';
- if(k=='hgr')return 'Kalkış başına +'+fmt(C().m*FM*25*l)+' (hafif uçak)';
+ if(k=='hotel')return 'Dakikada +'+fmt(l?xb()*3*Math.pow(l,1.8):0)+' (gündüz, açık hava)';
+ if(k=='hgr')return 'Kalkış başına +'+fmt(xb()*.3*l)+' (hafif uçak)';
  return l?'2 pist · aynı anda 2 uçak':'Tek pist';}
 function cost(u){return Math.round(u.b*Math.pow(u.f,lv[u.k])*Math.pow(INF,sum())*C().cm)}
-function ui(){stUi();ub.forEach(function(o){var u=o.u,l=lv[u.k],lock=!l&&u.r&&landed<u.r;o.t.textContent=u.n+'  '+'●'.repeat(l)+'○'.repeat(u.x-l);o.c.textContent='Şu an: '+eff(u.k,l);o.n.textContent=l<u.x?'Sonraki: '+eff(u.k,l+1):'En yüksek seviyedesin';
+function ui(){stUi();evTick();ub.forEach(function(o){var u=o.u,l=lv[u.k],lock=!l&&u.r&&landed<u.r;o.t.textContent=u.n+'  '+'●'.repeat(l)+'○'.repeat(u.x-l);o.c.textContent='Şu an: '+eff(u.k,l);o.n.textContent=l<u.x?'Sonraki: '+eff(u.k,l+1):'En yüksek seviyedesin';
   if(l>=u.x){o.b.textContent='En yüksek seviye';o.b.disabled=true}else if(lock){o.b.textContent='Kilitli: '+u.r+' iniş gerekli';o.b.disabled=true}else{var c=cost(u);o.b.textContent='Satın al: '+fmt(c)+' · piyasa +'+fmt(fairWith(spent+c)-fair());o.b.disabled=money<c}});goalUi();cityUi()}
 function sliderMax(){var m=isRail()?Math.max(60,Math.ceil(fair()*2.6/10)*10):Math.max(600,Math.ceil(fair()*2.2/100)*100);$('fee').max=m;$('feen').max=m}
 sliderMax();$('fee').value=fee;$('feen').value=feeN;
@@ -408,7 +424,7 @@ document.querySelectorAll('[data-t]').forEach(function(b){b.addEventListener('cl
 $('tgl').addEventListener('click',function(){openTab(tab?null:lastTab)});
 $('cities').addEventListener('click',function(e){var b=e.target.closest('[data-c]');if(b&&!b.disabled)go(+b.dataset.c)});
 window.addEventListener('resize',resize);
-try{var s3=JSON.parse(rd());if(s3&&s3.own){own=s3.own;city=s3.city||0;stf=(own[C().id]&&own[C().id].st)||{}}}catch(e){}
+try{var s3=JSON.parse(rd());if(s3&&s3.own){own=s3.own;city=s3.city||0;stf=(own[C().id]&&own[C().id].st)||{};rp=own[C().id]&&own[C().id].rp!=null?own[C().id].rp:50}}catch(e){}
 if(!own[C().id])own[C().id]={rate:0};
 $('freq').addEventListener('input',function(){freq=+this.value;if(own[C().id])own[C().id].freq=freq;rsp=Math.min(rsp,headway());save();hud()});
 try{var s4=JSON.parse(rd());if(s4&&s4.trains!=null){trains=s4.trains;pax=s4.pax;lost=s4.lost}}catch(e){}
@@ -447,7 +463,7 @@ function salOf(k,l,x){var p=l>=5?Math.min(1,(x-XPT[4])/4000):(x-XPT[l-1])/(XPT[l
 function staffCost(){var t=0;if(!RL||!SL)return 0;for(var k in stf){var q=stf[k];t+=salOf(k,q.l,q.x)}return t}
 function signOf(k,l){return salOf(k,l,XPT[l-1])*(l>1?14:10)}
 function effTx(k,l){var L=l||1;return k=='m'?'Fiyat hatası ±%'+Math.round(ER[L-1]*100)+' · '+MI[L-1]+' sn’de bir günceller · gelir +%'+5*L:k=='p'?'Talep +%'+7*L:k=='w'?'Hava etkisi −%'+9*L+' puan':k=='t'?'Bakım gideri −%'+5*L:'Otel/kargo/mağaza geliri +%'+12*L}
-function staffStep(dt){for(var k in stf){var q=stf[k];q.x+=dt;var l=lvOf(q.x);if(l>q.l){q.l=l;fl(750,300,'⭐ '+RL[k].n+' Sv '+l,'#c9743f')}}
+function staffStep(dt){evStep(dt);for(var k in stf){var q=stf[k];q.x+=dt;var l=lvOf(q.x);if(l>q.l){q.l=l;fl(750,300,'⭐ '+RL[k].n+' Sv '+l,'#c9743f')}}
  var m=stf.m;if(m&&m.auto!==false){m.t=(m.t||0)-dt;if(m.t<=0){m.t=MI[m.l-1];var e=ER[m.l-1],o=.725*fair(),mx=+$('fee').max;fee=Math.min(mx,Math.max(1,Math.round(o*(1+(Math.random()*2-1)*e))));feeN=Math.min(mx,Math.max(1,Math.round(o*1.35*(1+(Math.random()*2-1)*e))));$('fee').value=fee;$('feen').value=feeN}}}
 function buildSt(){var el=$('stl');el.innerHTML='';stb={};Object.keys(RL).forEach(function(k){var d=document.createElement('div');d.className='up';d.innerHTML='<strong></strong><span>'+RL[k].d+'</span><i></i><i></i><div class="row"><button class="b1"></button><button class="b2"></button></div>';el.appendChild(d);
  var o={s:d.querySelector('strong'),a:d.querySelectorAll('i')[0],b:d.querySelectorAll('i')[1],b1:d.querySelector('.b1'),b2:d.querySelector('.b2')};stb[k]=o;
@@ -462,6 +478,45 @@ function stUi(){if(!stb||tab!='st')return;var au=stf.m&&stf.m.auto!==false;['fee
   else{var c1=signOf(k,1),c3=signOf(k,3);o.s.textContent=r.i+' '+r.n;o.a.textContent=lock?'Açılması için '+r.u+' iniş/sefer gerekir.':'Maaş: '+fmt(salOf(k,1,0))+'/dk (Sv 1)';o.b.textContent=effTx(k,1)+' (Sv 1)';
    o.b1.textContent='İşe al · '+fmt(c1);o.b1.disabled=lock||money<c1;o.b2.hidden=false;o.b2.textContent='Deneyimli (Sv 3) · '+fmt(c3);o.b2.disabled=lock||money<c3}})}
 buildSt();
+
+function repM(){return .85+.06*(rp/20)}
+function rpAdd(v){rp=Math.max(0,Math.min(100,rp+v))}
+function evGain(v){money+=v;earned+=v}
+function mkEl(t,x,cl){var e=document.createElement(t);if(x)e.textContent=x;if(cl)e.className=cl;return e}
+function showCard(title,body,opts,exp,def){var c=$('evc');clearTimeout(evRt);c.innerHTML='';c.appendChild(mkEl('b',title));c.appendChild(mkEl('p',body));var r=mkEl('div','','row');
+ opts.forEach(function(o,i){var b=mkEl('button',o.t);b.addEventListener('click',function(){evPick(i)});r.appendChild(b)});c.appendChild(r);c.hidden=false;evOn={o:opts,exp:exp?Date.now()+exp:0,def:def||0}}
+function evPick(i){if(!evOn)return;var o=evOn.o[i],res=o.f?o.f():'';evOn=null;var c=$('evc');if(res){c.innerHTML='';c.appendChild(mkEl('b','Sonuç'));c.appendChild(mkEl('p',res));clearTimeout(evRt);evRt=setTimeout(function(){c.hidden=true},4500)}else c.hidden=true;try{save()}catch(e){}hud()}
+function evTick(){if(evOn&&evOn.exp&&Date.now()>evOn.exp)evPick(evOn.def)}
+var EVS=[
+{t:'🎖️ VIP misafir',d:'Önemli bir devlet misafiri tesisine gelmek istiyor. Karşılama ve güvenlik masrafı sana ait.',c:[
+ {t:'Onurla karşıla',f:function(){var c=fair()*6;money-=c;rpAdd(10);return 'Karşılama '+fmt(c)+' tuttu ama itibarın +10 yükseldi.'}},
+ {t:'Özel ücret iste',f:function(){if(Math.random()<.5){var g=fair()*40;evGain(g);return 'Kabul ettiler! +'+fmt(g)}rpAdd(-8);return 'Alındılar. İtibar −8.'}}]},
+{t:'🚨 Acil durum',d:'Acil bir yardım talebi geldi. Hemen müdahale etmek masraflı ama güven verir.',c:[
+ {t:'Hemen yardım et',f:function(){var c=fair()*5;money-=c;rpAdd(8);return 'Masraf '+fmt(c)+'. İtibar +8.'}},
+ {t:'Sıraya al',f:function(){var g=fair()*4;evGain(g);rpAdd(-7);return 'Masraftan kaçındın (+'+fmt(g)+') ama itibar −7.'}}]},
+{t:'✊ Grev tehdidi',d:'Yer hizmetleri çalışanları zam istiyor, yoksa iş bırakacak.',c:[
+ {t:'Zam ver',f:function(){var c=fair()*20;money-=c;rpAdd(3);return 'Zam bedeli '+fmt(c)+'. Çalışanlar mutlu, itibar +3.'}},
+ {t:'Reddet',f:function(){if(Math.random()<.5){evM=.12;evMt=45;rpAdd(-4);return 'Grev başladı! 45 saniye trafik neredeyse durdu. İtibar −4.'}var g=fair()*8;evGain(g);return 'Blöf çıktı, zam vermedin: +'+fmt(g)}}]},
+{t:'📺 Televizyon ekibi',d:'Bir yayın ekibi tesisinde çekim yapmak istiyor.',c:[
+ {t:'İzin ver',f:function(){if(Math.random()<.7){evM=1.25;evMt=60;rpAdd(6);return 'Reklam oldu! 60 saniye talep +%25, itibar +6.'}rpAdd(-5);return 'Röportaj kötü geçti. İtibar −5.'}},
+ {t:'Reddet',f:function(){return 'Sakin bir gün geçirdin.'}}]},
+{t:'🧳 Toplu rezervasyon',d:'Bir tur şirketi büyük bir grup rezervasyonu getirmek istiyor. Normal müşterilerin bir kısmı yer bulamayabilir.',c:[
+ {t:'Kabul et',f:function(){var g=fair()*30;evGain(g);evM=.8;evMt=45;return '+'+fmt(g)+' peşin geldi, 45 saniye normal talep %20 düştü.'}},
+ {t:'Reddet',f:function(){return 'Düzeni bozmadın.'}}]},
+{t:'🔧 Teknik arıza',d:'Küçük bir arıza fark edildi. Hemen onarmak ucuz, ertelemek riskli.',c:[
+ {t:'Hemen onar',f:function(){var c=fair()*12;money-=c;return 'Onarım '+fmt(c)+' tuttu.'}},
+ {t:'Ertele',f:function(){rpAdd(-4);if(Math.random()<.5){var c=fair()*40;money-=c;return 'Arıza büyüdü! '+fmt(c)+' kaybettin. İtibar −4.'}return 'Şansın yaver gitti ama itibar −4.'}}]}];
+var evLast=-1;
+function evStep(dt){if(evMt>0){evMt-=dt;if(evMt<=0)evM=1}
+ var tg=35+Math.min(30,sum()*.6)+Math.min(30,(function(){var q=0;for(var k in stf)q+=stf[k].l;return q})()*1.2);rp+=(tg-rp)*Math.min(1,dt*.003);
+ if(evOn||(landed+trains)<15)return;evT-=dt;if(evT<=0){evT=100+Math.random()*100;var i;do{i=Math.floor(Math.random()*EVS.length)}while(i==evLast);evLast=i;var e=EVS[i];showCard(e.t,e.d,e.c,35000,e.c.length-1)}}
+function offlineGain(){try{if(!TS0)return;var gap=(Date.now()-TS0)/60000;if(gap<2)return;gap=Math.min(gap,120);var r=0;for(var k in own)r+=Math.max(0,own[k].rate||0);var g=r*.25*gap;if(g<1)return;money+=g;earned+=g;
+ showCard('👋 Hoş geldin','Sen yokken işletmelerin çalışmaya devam etti. '+Math.round(gap)+' dakikada '+fmt(g)+' kazandın.'+(gap>=120?' (En fazla 2 saatlik kazanç yazılır.)':''),[{t:'Teşekkürler'}],0);save()}catch(e){}}
+setTimeout(offlineGain,700);
+
+function loan(f){var room=creditLim()-debt;if(room<100)return;var a=Math.round(room*f);debt+=a;money+=a;fl(750,330,'Kredi +'+fmt(a),'#1d6b2e');save();hud()}
+function repay(f){var p=Math.min(money,debt*f);if(p<1)return;p=Math.round(p);money-=p;debt=Math.max(0,debt-p);fl(750,330,'Ödendi '+fmt(p),'#1d6b2e');save();hud()}
+$('db1').addEventListener('click',function(){loan(.5)});$('db2').addEventListener('click',function(){loan(1)});$('db3').addEventListener('click',function(){repay(.5)});$('db4').addEventListener('click',function(){repay(1)});
 var cl={st:0,ref:null,ready:false,last:0,busy:false,pend:null};
 function cloudInit(){try{if(!window.claude||!claude.use)return;var to=setTimeout(function(){if(!cl.ready)cl.st=-1},10000);
 claude.use('db').then(function(db){return claude.use('user').then(function(u){return u&&db?u.id().then(function(id){return id?{db:db,id:id}:null}):null})}).then(function(r){
@@ -470,17 +525,17 @@ cl.ready=true;cl.st=1;if(x&&x.json&&x.ts>lt){wr(x.json);save=function(){};flush=
 cl.last=x?x.ts:0;cloudPush(true)})}).catch(function(){cl.st=-1})}catch(e){}}
 function cloudPush(force){if(!cl.ready||!cl.ref||cl.busy)return;var v=rd();if(!v)return;var ts=0;try{ts=JSON.parse(v).ts||0}catch(e){}
 if(!force&&(ts<=cl.last||Date.now()-cl.pt<15000))return;cl.busy=true;cl.pt=Date.now();cl.ref.set({ts:ts,json:v}).then(function(){cl.last=ts;cl.busy=false;cl.st=2}).catch(function(){cl.busy=false;cl.st=-2})}
-function save(){try{stOk=wr(JSON.stringify({ver:10,ts:Date.now(),q:Q,money:money,lv:lv,fee:fee,landed:landed,rej:rej,spent:spent,trains:trains,pax:pax,lost:lost,city:city,own:(own[C().id]=pack(),own),clk:clk,feeN:feeN,earned:earned,cargoN:cargoN,badN:badN,gd:gd,wx:wx,nx:nx,wxT:wxT}));cloudPush()}catch(e){}}
+function save(){try{stOk=wr(JSON.stringify({ver:11,debt:debt,ts:Date.now(),q:Q,money:money,lv:lv,fee:fee,landed:landed,rej:rej,spent:spent,trains:trains,pax:pax,lost:lost,city:city,own:(own[C().id]=pack(),own),clk:clk,feeN:feeN,earned:earned,cargoN:cargoN,badN:badN,gd:gd,wx:wx,nx:nx,wxT:wxT}));cloudPush()}catch(e){}}
 var rc0=0,rt=0;
 $('rs').addEventListener('click',function(){
-  if(rc0){money=100;city=0;own={kap:{rate:0}};since=T;cKey='';setUP();lv=blank();trains=pax=lost=0;freq=2;railReset();stf={};fee=Math.round(30*FM);feeN=Math.round(50*FM);spent=0;earned=0;cargoN=0;badN=0;gd={};wx='clear';nx='clear';wxT=150;log=[];$('feen').value=feeN;landed=0;rej=0;clk=8;planes=[];waiting=[];stands=[];lk=[null,null];$('fee').value=fee;rc0=0;$('rs').textContent='Sıfırla';save();ui()}
+  if(rc0){money=100;city=0;own={kap:{rate:0}};since=T;cKey='';setUP();lv=blank();trains=pax=lost=0;freq=2;railReset();stf={};rp=50;debt=0;fee=Math.round(30*FM);feeN=Math.round(50*FM);spent=0;earned=0;cargoN=0;badN=0;gd={};wx='clear';nx='clear';wxT=150;log=[];$('feen').value=feeN;landed=0;rej=0;clk=8;planes=[];waiting=[];stands=[];lk=[null,null];$('fee').value=fee;rc0=0;$('rs').textContent='Sıfırla';save();ui()}
   else{rc0=1;$('rs').textContent='Emin misin? Tekrar tıkla';clearTimeout(rt);rt=setTimeout(function(){rc0=0;$('rs').textContent='Sıfırla'},3000)}
 });
 // simulation
 function mk(cls){return {x:-500,y:OC[1]-70,h:0,z:90,sp:150,cls:cls,st:0,state:'enter',rw:0,timer:0,air:true,a:0,wt:0,path:[{x:OC[0],y:OC[1]-70,v:150,ev:'orbit'}]}}
 function clr(p,st,r){var xs=stX(st),y=r?RY2:RY;p.st=st;p.rw=r;p.state='arr';p.path=[{x:rwL()-120,y:y,v:140},{x:rwL()+40,y:y,v:170,ev:'touch'},{x:exX(),y:y,v:100,ev:'clear'},{x:exX(),y:TY,v:60},{x:xs,y:TY,v:60},{x:xs,y:SY,v:40,ev:'stand'}]}
 function fire(p,ev){
-  if(ev=='touch'){p.air=false;landed++;puffs.push({x:p.x,y:p.y,t:0},{x:p.x+26,y:p.y,t:-.12});if(p.cg)cargoN++;if(wx!='clear')badN++;earn(p.pay,p.x,p.y)}
+  if(ev=='touch'){p.air=false;landed++;rpAdd(.15+(wx!='clear'?.2:0));puffs.push({x:p.x,y:p.y,t:0},{x:p.x+26,y:p.y,t:-.12});if(p.cg)cargoN++;if(wx!='clear')badN++;earn(p.pay,p.x,p.y);var hc=p.pay*.12;money-=hc;xlog.push({t:T,v:hc})}
   else if(ev=='clear'){if(p.state=='dep')p.air=true;lk[p.rw]=null}
   else if(ev=='stand'){p.state='park';p.timer=8*wv('park')}
   else if(ev=='hold'){p.state='hold'}
@@ -491,13 +546,13 @@ function step(dt){
   T+=dt;staffStep(dt);spT-=dt;puffs.forEach(function(q){q.t+=dt});puffs=puffs.filter(function(q){return q.t<1.8});
   wxT-=dt;if(wxT<=0){wx=nx;nx=pickWx(wx);wxT=wx=='clear'?120+Math.random()*120:25+Math.random()*20;fl(750,300,WX[wx].i+' '+wxName(wx),'#c9743f')}
   if(wx=='storm'&&Math.random()<dt*.04)flash=1;flash=Math.max(0,flash-dt*3);
-  var pv=passive()*dt/60;money+=pv;earned+=pv;var hi=hotelInc()*dt/60;money+=hi-upkeep().total*dt/60;earned+=hi;if(hi)log.push({t:T,v:hi});checkGoals();
+  var pv=passive()*dt/60;money+=pv;earned+=pv;var hi=hotelInc()*dt/60;money+=hi-upkeep().total*dt/60-(debt>0?intCost()*dt/60:0);earned+=hi;if(hi)log.push({t:T,v:hi,c:'otl'});if(money<0){money+=money*.02*dt/60;rpAdd(-dt*.04)}checkGoals();
   if(isRail()){railStep(dt);for(var f_=floats.length-1;f_>=0;f_--){floats[f_].t+=dt;if(floats[f_].t>1.4)floats.splice(f_,1)}while(log.length&&log[0].t<T-60)log.shift();saveT+=dt;if(saveT>3){saveT=0;save()}return}clk=(clk+dt*24/DAY)%24;
-  if(spT<=0){spT=(own.lon&&own.lon.lv?.9:1)*(8/(1+.35*lv.ads))*(.7+Math.random()*.6)*(isN()?1.5:1)/wv('tr')/(1+.07*sl('p'));
+  if(spT<=0){spT=(own.lon&&own.lon.lv?.9:1)*(8/(1+.35*lv.ads))*(.7+Math.random()*.6)*(isN()?1.5:1)/wv('tr')/(1+.07*sl('p'))/(repM()*evM);
     var w=fairNow()*(.55+Math.random()*.9),f=curFee();
     if(planes.filter(function(p){return p.state=='orbit'||p.state=='enter'}).length>=8){}
-    else if(f<=w){var np=mk(pickCls());np.cg=isN()&&Math.random()<.3+.1*lv.cargo;np.pay=f*CM[np.cls]*(np.cg?cargoMul():1);planes.push(np)}else{rej++;fl(OC[0],OC[1],'Çok pahalı!','#a8321f')}}
-  planes.forEach(function(p){if(p.state=='orbit'){p.wt+=dt;if(p.wt>45){p.state='leave';p.path=[{x:-600,y:OC[1],v:150,ev:'gone'}];rej++;fl(OC[0],OC[1],'Beklemekten bıktı','#a8321f')}}});
+    else if(f<=w){var np=mk(pickCls());np.cg=isN()&&Math.random()<.3+.1*lv.cargo;np.pay=f*CM[np.cls]*(np.cg?cargoMul():1);planes.push(np)}else{rej++;rpAdd(-.12);fl(OC[0],OC[1],'Çok pahalı!','#a8321f')}}
+  planes.forEach(function(p){if(p.state=='orbit'){p.wt+=dt;if(p.wt>45){p.state='leave';p.path=[{x:-600,y:OC[1],v:150,ev:'gone'}];rej++;rpAdd(-1.5);fl(OC[0],OC[1],'Beklemekten bıktı','#a8321f')}}});
   for(var r=0;r<=(lv.rw2?1:0);r++){if(lk[r])continue;
     var h=planes.filter(function(p){return p.state=='hold'&&p.rw==r})[0];
     if(h){lk[r]=h;h.state='dep';h.path=depPath(r)}
@@ -506,7 +561,7 @@ function step(dt){
   for(var j=planes.length-1;j>=0;j--){
     var p=planes[j];
     if(p.state=='park'){p.timer-=dt;
-      if(p.timer<=0){stands[p.st]=null;p.state='out';var sv=C().m*FM*CM[p.cls]*(8*lv.fuel+(p.cg?0:6*lv.cafe+10*lv.park)+25*lv.hgr);if(sv>0)earn(sv,p.x,p.y);
+      if(p.timer<=0){stands[p.st]=null;p.state='out';var sv=xb()*CM[p.cls]*(.12*lv.fuel+(p.cg?0:.07*lv.cafe+.12*lv.park)+.3*lv.hgr);if(sv>0)earn(sv,p.x,p.y,'ext');
         p.rw=lv.rw2?(lk[0]&&!lk[1]?1:(!lk[0]&&lk[1]?0:(Math.random()<.5?0:1))):0;p.path=[{x:p.x,y:TY,v:40},{x:entX(),y:TY,v:65,ev:'hold'}]}
       continue}
     if(p.state=='hold')continue;
@@ -588,12 +643,12 @@ function landmarks(add){var c=C(),id=c.id,i;
     for(i=0;i<6;i++)(function(i){var x=170+i*240,y=-100+(i%2)*14;at(x+y,0,function(){cone(x,y,0,46,13+(i%3)*6,'#ecd29a','#d3b476')})})(i)}
 }
 // money, airports
-function pack(){var o=own[C().id]||{};var r=o.rate||0;var fq=freq;if(T-since>=45){var s=0;log.forEach(function(l){s+=l.v});r=Math.max(0,s-upkeep().total)}return{lv:lv,spent:spent,fee:fee,feeN:feeN,rate:r,freq:fq,st:stf}}
+function pack(){var o=own[C().id]||{};var r=o.rate||0;var fq=freq;if(T-since>=45){var s=0;log.forEach(function(l){s+=l.v});r=Math.max(0,s-upkeep().total-opx())}return{lv:lv,spent:spent,fee:fee,feeN:feeN,rate:r,freq:fq,st:stf,rp:rp}}
 function passive(){var s=0;for(var k in own)if(k!=C().id)s+=own[k].rate*.35;return s}
 function blank(){var o={};UP.forEach(function(u){o[u.k]=0});return o}
 function go(i){var t=CITY[i];if(i==city)return;var have=own[t.id];if(!have&&money<t.price)return;
   own[C().id]=pack();city=i;setUP();if(!have){money-=t.price;have={lv:blank(),spent:0,rate:0,fee:0,feeN:0,st:{}}}
-  lv=have.lv;spent=have.spent;own[t.id]=have;stf=have.st||(have.st={});fee=have.fee||Math.round(fair()*.8);feeN=have.feeN||Math.round(fair()*1.1);
+  lv=have.lv;spent=have.spent;own[t.id]=have;stf=have.st||(have.st={});rp=have.rp!=null?have.rp:50;fee=have.fee||Math.round(fair()*.8);feeN=have.feeN||Math.round(fair()*1.1);
   UP.forEach(function(u){if(lv[u.k]==null)lv[u.k]=0});planes=[];stands=[];lk=[null,null];log=[];floats=[];jb=[0,0,0,0,0,0,0,0,0];since=T;spT=1;wx='clear';nx='clear';wxT=150;
   freq=have.freq||2;$('freq').value=freq;railReset();sliderMax();$('fee').value=fee;$('feen').value=feeN;save();openTab(null);defView();ui();hud();fl(750,330,t.flag+' '+t.n+(t.type?'':' Havalimanı'),'#c9743f')}
 var cKey='';
@@ -849,7 +904,7 @@ function hud(){hud0();if(isRail()){$('ln').textContent=trains;$('wt').textConten
 function hud0(){
   light();var mi=Math.floor(clk*6)*10;$('tm').textContent=('0'+Math.floor(mi/60)).slice(-2)+':'+('0'+mi%60).slice(-2);
   $('tl').textContent=dk>.35?(clk<12?'Gün doğumu':'Gün batımı'):(nk>.5?'Gece':'Gündüz');
-  $('m').textContent=fmt(money);var s=0;log.forEach(function(l){s+=l.v});
+  $('m').textContent=fmt(money);$('rpv').textContent='★ '+(rp/20).toFixed(1);var s=0;log.forEach(function(l){s+=l.v});
   $('pm').textContent=fmt(T<60?s*60/Math.max(10,T):s);
   $('ln').textContent=landed;$('wt').textContent=planes.filter(function(p){return p.state=='orbit'}).length;$('rj').textContent=rej;$('fv').textContent=fmt(fee);
   var mx=CM[Math.min(4,lv.rwy)],uk=upkeep();sliderMax();$('fnv').textContent=fmt(feeN);
@@ -859,16 +914,19 @@ function hud0(){
   $('fni').textContent=(isN()?'Şu an geçerli. ':'Şu an pasif. ')+'Gece piyasa ücreti '+fmt(fair()*1.35)+' · gelmek isteyen uçak oranı %'+rate(feeN,fair()*1.35)+'. Geceleri trafik seyrek ama kahverengi kargo uçakları ×'+cargoMul().toFixed(2)+' öder.';
   var w=WX[wx];$('wn').textContent=w.i+' '+wxName(wx);$('wl').textContent=Math.ceil(wxT)+' sn';$('cn').textContent=C().flag+' '+C().n;
   $('wi').textContent=(wx=='clear'?'Hava açık, her şey normal.':'Etki: işlem hızı %'+Math.round((1-wv('ops'))*100)+' düşük, trafik %'+Math.round((1-wv('tr'))*100)+' az, parkta bekleme %'+Math.round((wv('park')-1)*100)+' uzun, gider %'+Math.round((wv('cost')-1)*100)+' fazla.')+' Sıradaki: '+WX[nx].i+' '+wxName(nx)+'.';
-  $('ex').textContent=short(uk.total);var inc=s*60/Math.max(10,Math.min(60,T-since))+passive(),net=inc-uk.total;$('pm').textContent=short(inc);$('m').textContent=short(money);
+  var ox=opx(),ic=intCost();$('ex').textContent=short(uk.total+ox+ic);var inc=s*60/Math.max(10,Math.min(60,T-since))+passive(),net=inc-uk.total-ox-ic;$('pm').textContent=short(inc);$('m').textContent=short(money);
   $('net').textContent='Net: '+(net<0?'-':'+')+fmt(Math.abs(net))+' / dk';$('net').className=net<0?'warn':'';$('m').className=money<0?'warn':'';
-  $('gi').textContent='Bakım ve maaş '+fmt(uk.base)+' · güneş tasarrufu -'+fmt(uk.solar)+' · hava ek gideri +'+fmt(uk.weather)+(lv.hotel?' · otel geliri +'+fmt(hotelInc()):'')+(passive()?' · diğer havalimanlarından +'+fmt(passive()):'')+' (dakikalık). Her geliştirme bakım giderini artırır.'+(money<0?' Borçtasın: kasa artıya dönmeden alışveriş yapamazsın.':'');
+  $('gi').textContent='Gider/dk: genel '+fmt(uk.ov)+' · bakım '+fmt(uk.mt)+' · enerji '+fmt(uk.en)+(uk.staff?' · maaş '+fmt(uk.staff):'')+(isRail()?'':' · yer hizmeti '+fmt(ox))+(ic?' · faiz '+fmt(ic):'')+(uk.weather>1?' · hava +'+fmt(uk.weather):'')+'. Güneş/bakım tasarrufu -'+fmt(uk.solar)+(lv.hotel?' · otel geliri +'+fmt(hotelInc()):'')+(passive()?' · diğer işletmelerden +'+fmt(passive()):'')+'. Her geliştirme bakım ve enerji giderini artırır.'+(money<0?' Kasa eksiye düştü: eksi bakiye dakikada %2 faiz işler ve itibarı düşürür. Kredi çekebilir ya da geliri artırabilirsin.':'');
+  var cs={};log.forEach(function(l){var k=l.c||'land';cs[k]=(cs[k]||0)+l.v});var ct=0;for(var kk in cs)ct+=cs[kk];var nm={land:isRail()?'bilet':'iniş',ext:'ek hizmet',otl:'otel',frt:'yük'},sh=[];for(var kk in cs)if(ct>0&&cs[kk]>0)sh.push(nm[kk]+' %'+Math.round(cs[kk]/ct*100));
+  var lm=Math.round(creditLim());$('fnb').textContent='Gelir kaynakları: '+(sh.join(' · ')||'—')+'. Borç '+fmt(debt)+' · limit '+fmt(lm)+' · faiz %'+(intRate()*100).toFixed(2)+'/dk (dakikada '+fmt(ic)+').';
+  $('db1').disabled=lm-debt<100;$('db2').disabled=lm-debt<100;$('db3').disabled=debt<1||money<1;$('db4').disabled=debt<1||money<1;
 }
 var uiT=0;
 function loop(ts){if(last&&ts-last<FRI-3){requestAnimationFrame(loop);return}var dt=Math.min(.1,(ts-last)/1000||0);last=ts;RT+=dt;wdt=dt;for(var i=0;i<speed;i++)step(dt);draw();uiT+=dt;if(uiT>.25){uiT=0;hud();ui()}requestAnimationFrame(loop)}
 cloudInit();
 (function(){var vv=null;try{vv=JSON.parse(rd())}catch(e){}
   if(vv&&vv.q!=null){Q=vv.q;FRI=[50,33,16][Q]}qUi();
-  var mu=!vv||vv.ver===10?1:vv.ver===9?FM/7:FM;if(mu!==1){fee=Math.round(fee*mu);feeN=Math.round(feeN*mu);for(var k_ in own){if(own[k_].fee)own[k_].fee=Math.round(own[k_].fee*mu);if(own[k_].feeN)own[k_].feeN=Math.round(own[k_].feeN*mu)}}
+  var mu=!vv||vv.ver===11?1:vv.ver===10?FM/11:vv.ver===9?FM/7:FM;if(mu!==1){fee=Math.round(fee*mu);feeN=Math.round(feeN*mu);for(var k_ in own){if(own[k_].fee)own[k_].fee=Math.round(own[k_].fee*mu);if(own[k_].feeN)own[k_].feeN=Math.round(own[k_].feeN*mu)}}
   setUP();var o=own[C().id];freq=o.freq||2;$('freq').value=freq;if(!o.lv)o.lv=lv;else{lv=o.lv;spent=o.spent;fee=o.fee;feeN=o.feeN;UP.forEach(function(u){if(lv[u.k]==null)lv[u.k]=0})}})();
 sliderMax();$('fee').value=fee;$('feen').value=feeN;resize();ui();hud();requestAnimationFrame(loop);
 })();
